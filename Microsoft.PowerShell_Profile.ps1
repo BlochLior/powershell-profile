@@ -58,6 +58,7 @@ function cdu { Set-Location "~\dev\university" }
 
 function bashrc { cursor $PROFILE }
 Set-Alias -Name psprofile -Value bashrc
+Set-Alias -Name update-tools -Value "$PSScriptRoot\scripts\Update-Tools.ps1"
 
 # Template for switching JDKs via Scoop (Update paths for your system)
 function setjdk {

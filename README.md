@@ -20,7 +20,10 @@ This profile relies on the following tools being installed on your system path. 
 1. Clone this repository.
 2. Open PowerShell and find your profile path by typing: `$PROFILE`
 3. If the file doesn't exist, create it: `New-Item -Type File -Force $PROFILE`
-4. Copy the contents of `Microsoft.PowerShell_Profile.ps1` into your `$PROFILE`.
+4. Add the following line to your `$PROFILE` to dot-source the cloned repo (ensuring relative paths like `scripts/` resolve properly):
+   ```powershell
+   . "C:\path\to\powershell-profile\Microsoft.PowerShell_Profile.ps1"
+   ```
 5. Restart PowerShell. The script will automatically prompt you if you are missing necessary PowerShell modules.
 
 ### PowerShell Modules Used
@@ -28,3 +31,9 @@ The profile will attempt to load these automatically. If you don't have them, in
 ```powershell
 Install-Module posh-git -Scope CurrentUser
 Install-Module Terminal-Icons -Scope CurrentUser
+
+## 🛠️ Included Utilities
+
+- **`update-tools`**: Runs updates across all detected package managers on the machine (`Scoop`, `Winget`, `Chocolatey`).
+  - `update-tools` — Updates standard CLI tools and applications.
+  - `update-tools -IncludePSModules` — Also updates PowerShell Gallery modules (e.g., `posh-git`, `Terminal-Icons`).
