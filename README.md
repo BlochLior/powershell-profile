@@ -31,9 +31,10 @@ The profile will attempt to load these automatically. If you don't have them, in
 ```powershell
 Install-Module posh-git -Scope CurrentUser
 Install-Module Terminal-Icons -Scope CurrentUser
-
+```
 ## 🛠️ Included Utilities
 
 - **`update-tools`**: Runs updates across all detected package managers on the machine (`Scoop`, `Winget`, `Chocolatey`).
   - `update-tools` — Updates standard CLI tools and applications.
   - `update-tools -IncludePSModules` — Also updates PowerShell Gallery modules (e.g., `posh-git`, `Terminal-Icons`).
+  - **Note for Conda/Miniconda users:** If Conda was installed via Winget, pin it (`winget pin add --id Anaconda.Miniconda3 -e`) so `winget upgrade --all` doesn't relocate your Conda directory and break your shell hook. Update Conda in-place with `conda update -n base conda` instead.
