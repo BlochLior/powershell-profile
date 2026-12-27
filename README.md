@@ -1,6 +1,6 @@
 # PowerShell Developer Profile
 
-A Windows PowerShell profile with a two-line prompt, command timing, optional Git status, and developer shortcuts. It supports Windows PowerShell 5.1 and PowerShell 7 in the Windows console and Windows Terminal.
+A Windows PowerShell profile with a two-line prompt, an optional compact layout, command timing, optional Git status, and developer shortcuts. It supports Windows PowerShell 5.1 and PowerShell 7 in the Windows console and Windows Terminal.
 
 ## Quick start
 
@@ -69,6 +69,18 @@ Save the file and open a new shell. Check `(Get-Command update-tools).Definition
 | Project command template | `Manage-Project help` lists the example actions. Set the project root and adapt the commands before using them. The client examples require npm, and `runclient` also opens Chrome. |
 | Tool updates | `update-tools` runs updates through the available Scoop, WinGet, and Chocolatey commands. |
 
+### Prompt layout
+
+The default is `TwoLine`. Try the compact layout in your current session with `Set-PromptLayout OneLine`. Run `Set-PromptLayout TwoLine` to switch back.
+
+To start new sessions in compact mode, put this assignment in your personal `$PROFILE` above the line that loads this repo. You can also set it in your `private.ps1`.
+
+```powershell
+$ProfilePromptLayout = 'OneLine'
+```
+
+Remove the assignment or set it to `TwoLine` to restore the default on startup. The compact prompt shows an `HH:mm` clock, a one-character environment marker, a short path, Git status when available, and a green or red input arrow. Very long lines can wrap. With posh-git loaded, you can limit long branch names in either layout by setting `$GitPromptSettings.BranchNameLimit = 16` after the repo profile loads.
+
 ### Tool update options and results
 
 - `update-tools -CleanupScoop` removes old Scoop versions after Scoop completes its update without a detected failure or skip.
@@ -80,3 +92,7 @@ The script reports the outcome of each step and continues to the remaining manag
 
 - If scripts are blocked, run `Get-ExecutionPolicy -List` to see which scope controls the effective policy. If `RemoteSigned` blocks a trusted script from a downloaded ZIP, review the file before using `Unblock-File -LiteralPath` on it. [Execution policies](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies)
 - If WinGet installed Miniconda, a WinGet upgrade can relocate the installation and break its shell hook. To exclude it from `winget upgrade --all`, use `winget pin add --id Anaconda.Miniconda3 --exact`. Update Conda in place with `conda update -n base conda`. [WinGet pins](https://learn.microsoft.com/windows/package-manager/winget/pinning)
+
+### Why do file icons show as boxes in my IDE terminal?
+
+Windows Terminal and an IDE's integrated terminal use their own font settings. If `l` shows boxes in the IDE, set `terminal.integrated.fontFamily` in VS Code or Cursor to the exact name of an installed Nerd Font, such as `Cascadia Code NF`. Open a fresh IDE terminal and run `l` again. For Windows Terminal, set the font under the affected profile's **Appearance → Font face**. [VS Code terminal fonts](https://code.visualstudio.com/docs/terminal/appearance) · [Windows Terminal Nerd Font setup](https://learn.microsoft.com/windows/terminal/tutorials/powerline-setup)

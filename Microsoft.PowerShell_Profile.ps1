@@ -121,23 +121,48 @@ if (Get-Command eza -ErrorAction Ignore) {
 }
 
 # --- Custom Colorful Prompt ---
+$preferredPromptLayout = [string](Get-Variable -Name ProfilePromptLayout -ValueOnly -ErrorAction Ignore)
+$global:activeProfilePromptLayout = 'TwoLine'
+if ($preferredPromptLayout -eq 'OneLine') {
+    $global:activeProfilePromptLayout = 'OneLine'
+} elseif ($preferredPromptLayout -and $preferredPromptLayout -ne 'TwoLine') {
+    Write-Warning 'ProfilePromptLayout must be TwoLine or OneLine. Using TwoLine.'
+}
+
+function Set-PromptLayout {
+    param (
+        [Parameter(Mandatory = $true, Position = 0)]
+        [ValidateSet('TwoLine', 'OneLine')]
+        [string]$Layout
+    )
+
+    $global:activeProfilePromptLayout = $Layout
+}
+
+function Get-CompactPromptPath {
+    param([string]$Path)
+
+    $pathBudget = 30
+    if ($Path.Length -le $pathBudget) { return $Path }
+
+    $prefix = '…\'
+    $components = $Path.Split([char[]]'\', [StringSplitOptions]::RemoveEmptyEntries)
+    $tail = $components[-1]
+    for ($index = $components.Count - 2; $index -ge 0; $index--) {
+        $candidate = "$($components[$index])\$tail"
+        if ($prefix.Length + $candidate.Length -gt $pathBudget) { break }
+        $tail = $candidate
+    }
+    return "$prefix$tail"
+}
+
+function Get-PromptCursorColumn {
+    $Host.UI.RawUI.CursorPosition.X
+}
+
 function prompt {
     $lastCommandSuccessful = $?
-    
-    $lastHistory = Get-History -Count 1
-    $execTime = ""
-    if ($lastHistory) {
-        $duration = $lastHistory.EndExecutionTime - $lastHistory.StartExecutionTime
-        if ($duration.TotalSeconds -ge 1) {
-            if ($duration.TotalMinutes -ge 1) {
-                $execTime = " ⏳ $([math]::Floor($duration.TotalMinutes))m $(($duration.Seconds))s"
-            } else {
-                $execTime = " ⏳ $($duration.TotalSeconds.ToString('F1'))s"
-            }
-        }
-    }
 
-    $currentTime = Get-Date -Format "HH:mm:ss"
     $currentPath = (Get-Location).Path -replace [regex]::Escape($HOME), '~'
 
     $ESC     = [char]27
@@ -148,23 +173,64 @@ function prompt {
     $Yellow  = "$ESC[38;5;226m"
     $Gray    = "$ESC[38;5;244m"
     $Reset   = "$ESC[0m"
+    $arrowColor = if ($lastCommandSuccessful) { $Green } else { $Red }
 
-    $venv = ""
-    if ($env:CONDA_DEFAULT_ENV) {
-        $venv = "$Yellow($env:CONDA_DEFAULT_ENV) "
+    $environmentName = if ($env:CONDA_DEFAULT_ENV) {
+        $env:CONDA_DEFAULT_ENV
     } elseif ($env:VIRTUAL_ENV) {
-        $venvName = Split-Path $env:VIRTUAL_ENV -Leaf
-        $venv = "$Yellow($venvName) "
+        Split-Path $env:VIRTUAL_ENV -Leaf
     }
 
-    Write-Host "`n$Magenta╭─ $Gray[$currentTime] $venv$Cyan$currentPath$Yellow$execTime " -NoNewline
-    
+    $venv = ''
+    if ($global:activeProfilePromptLayout -eq 'OneLine') {
+        $currentTime = Get-Date -Format 'HH:mm'
+        $compactPath = Get-CompactPromptPath $currentPath
+        $compactEnvName = $environmentName
+        if ($compactEnvName -match '[\\/]') {
+            $compactEnvName = ($compactEnvName.TrimEnd([char[]]'\/') -split '[\\/]')[-1]
+        }
+        if ($compactEnvName) {
+            $marker = [regex]::Match($compactEnvName, '[\p{L}\p{Nd}]').Value
+            if (-not $marker) { $marker = [Globalization.StringInfo]::GetNextTextElement($compactEnvName) }
+            $venv = "$Yellow($marker) "
+        }
+
+        $lineStart = ''
+        try {
+            if ((Get-PromptCursorColumn) -gt 0) { $lineStart = "`n" }
+        } catch {
+            # Hosts without cursor coordinates can render the prompt without this adjustment.
+        }
+
+        Write-Host "$lineStart$Gray[$currentTime] $venv$Cyan$compactPath" -NoNewline
+        $inputPrompt = "$arrowColor ›$Reset "
+    } else {
+        $lastHistory = Get-History -Count 1
+        $execTime = ""
+        if ($lastHistory) {
+            $duration = $lastHistory.EndExecutionTime - $lastHistory.StartExecutionTime
+            if ($duration.TotalSeconds -ge 1) {
+                if ($duration.TotalMinutes -ge 1) {
+                    $execTime = " ⏳ $([math]::Floor($duration.TotalMinutes))m $(($duration.Seconds))s"
+                } else {
+                    $execTime = " ⏳ $($duration.TotalSeconds.ToString('F1'))s"
+                }
+            }
+        }
+
+        if ($env:CONDA_DEFAULT_ENV -or $env:VIRTUAL_ENV) {
+            $venv = "$Yellow($environmentName) "
+        }
+        $currentTime = Get-Date -Format 'HH:mm:ss'
+        Write-Host "`n$Magenta╭─ $Gray[$currentTime] $venv$Cyan$currentPath$Yellow$execTime " -NoNewline
+        $inputPrompt = "`n$Magenta╰─$arrowColor ❯ $Reset"
+    }
+
     if (Get-Module -Name posh-git) {
         Write-VcsStatus | Write-Host -NoNewline
     }
 
-    $arrowColor = if ($lastCommandSuccessful) { $Green } else { $Red }
-    return "`n$Magenta╰─$arrowColor ❯ $Reset"
+    return $inputPrompt
 }
 
 # --- Project Management Template ---
