@@ -9,37 +9,54 @@ if (Test-Path $privateProfile) {
 }
 
 # --- Environment Inits ---
-if (Get-Command fnm -ErrorAction SilentlyContinue) {
+if (Get-Command fnm -ErrorAction Ignore) {
     fnm env --use-on-cd | Out-String | Invoke-Expression
-} else {
-    Write-Warning "fnm not found. Skipping Node version manager initialization."
 }
 
 # --- Shell Autocomplete & Predictions ---
-if (Get-Module -ListAvailable -Name PSReadLine) {
+$configureReadLine = -not [Console]::IsInputRedirected -and
+                     -not [Console]::IsOutputRedirected -and
+                     (Get-Module -ListAvailable -Name PSReadLine)
+if ($configureReadLine) {
     Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
-    Set-PSReadLineOption -PredictionSource History
-    Set-PSReadLineOption -PredictionViewStyle Inline
-    Set-PSReadLineOption -Colors @{ InlinePrediction = "$([char]0x1b)[38;5;244m" }
 
-    # Toggle prediction layout with F2
-    Set-PSReadLineKeyHandler -Key F2 -ScriptBlock {
-        $options = Get-PSReadLineOption
-        if ($options.PredictionViewStyle -eq 'Inline') {
-            Set-PSReadLineOption -PredictionViewStyle ListView
-        } else {
+    $readLineParameters = (Get-Command Set-PSReadLineOption).Parameters
+    $configurePrediction = $readLineParameters.ContainsKey('PredictionSource')
+    if ($configurePrediction) {
+        try {
+            Set-PSReadLineOption -PredictionSource History -ErrorAction Stop
+        } catch [System.ArgumentException] {
+            # PSReadLine checks whether its own console supports virtual terminal processing.
+            $configurePrediction = $false
+        }
+    }
+
+    if ($configurePrediction) {
+        if ((Get-PSReadLineOption).PSObject.Properties['InlinePredictionColor']) {
+            Set-PSReadLineOption -Colors @{ InlinePrediction = "$([char]0x1b)[38;5;244m" }
+        }
+
+        if ($readLineParameters.ContainsKey('PredictionViewStyle')) {
             Set-PSReadLineOption -PredictionViewStyle Inline
+
+            # Toggle prediction layout with F2
+            Set-PSReadLineKeyHandler -Key F2 -ScriptBlock {
+                $options = Get-PSReadLineOption
+                if ($options.PredictionViewStyle -eq 'Inline') {
+                    Set-PSReadLineOption -PredictionViewStyle ListView
+                } else {
+                    Set-PSReadLineOption -PredictionViewStyle Inline
+                }
+            }
         }
     }
 }
 
 # --- Module Imports ---
-$requiredModules = @('posh-git', 'Terminal-Icons')
-foreach ($mod in $requiredModules) {
+$optionalModules = @('posh-git', 'Terminal-Icons')
+foreach ($mod in $optionalModules) {
     if (Get-Module -ListAvailable -Name $mod) {
         Import-Module $mod
-    } else {
-        Write-Warning "Recommended module '$mod' not found. Run: Install-Module $mod"
     }
 }
 
@@ -47,7 +64,8 @@ if (Get-Module -Name posh-git) {
     $GitPromptSettings.EnableFileStatus = $false
 }
 
-if (Get-Command Set-PsFzfOption -ErrorAction SilentlyContinue) {
+if ($configureReadLine -and (Get-Command fzf -ErrorAction Ignore) -and
+    (Get-Command Set-PsFzfOption -ErrorAction Ignore)) {
     Set-PsFzfOption -PSReadlineChordProvider 'Ctrl+t' -PSReadlineChordReverseHistory 'Ctrl+r'
 }
 
@@ -93,15 +111,13 @@ function setjdk {
 }
 
 # --- Eza Enhancements ---
-if (Get-Command eza -ErrorAction SilentlyContinue) {
+if (Get-Command eza -ErrorAction Ignore) {
     function ls { eza --icons --group-directories-first $args }
     function ll { eza -l --no-permissions --icons --header --git --group-directories-first $args }
     function la { eza -la --no-permissions --icons --header --git --group-directories-first $args }
     function lt { eza --tree --level=2 --icons --group-directories-first $args }
     function llt { eza -l --tree --level=2 --no-permissions --icons --git --group-directories-first $args }
     function l { eza --grid --across --icons --group-directories-first $args }
-} else {
-    Write-Warning "'eza' not found. Modern 'ls' aliases skipped. Run: scoop install eza"
 }
 
 # --- Custom Colorful Prompt ---
@@ -144,7 +160,7 @@ function prompt {
     Write-Host "`n$Magenta╭─ $Gray[$currentTime] $venv$Cyan$currentPath$Yellow$execTime " -NoNewline
     
     if (Get-Module -Name posh-git) {
-        Write-VcsStatus
+        Write-VcsStatus | Write-Host -NoNewline
     }
 
     $arrowColor = if ($lastCommandSuccessful) { $Green } else { $Red }
