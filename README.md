@@ -67,7 +67,14 @@ Save the file and open a new shell. Check `(Get-Command update-tools).Definition
 | Navigation and profile editing | `cdw` and `cdu` use `~\dev\work` and `~\dev\university`. `psprofile` and `bashrc` open `$PROFILE` in Cursor. A `private.ps1` beside the host's `$PROFILE` can add personal commands. It loads before the repo definitions. |
 | Java switching | `setjdk 17` and `setjdk 21` expect both Temurin JDKs in their default Scoop paths. |
 | Project command template | `Manage-Project help` lists the example actions. Set the project root and adapt the commands before using them. The client examples require npm, and `runclient` also opens Chrome. |
-| Tool updates | `update-tools` runs updates through the available Scoop, WinGet, and Chocolatey commands. `update-tools -IncludePSModules` also updates PowerShell Gallery modules. |
+| Tool updates | `update-tools` runs updates through the available Scoop, WinGet, and Chocolatey commands. |
+
+### Tool update options and results
+
+- `update-tools -CleanupScoop` removes old Scoop versions after Scoop completes its update without a detected failure or skip.
+- `update-tools -IncludePSModules` also updates PowerShell Gallery modules. Recoverable errors let later modules run and make the step fail.
+
+The script reports the outcome of each step and continues to the remaining managers after a failure. `$LASTEXITCODE` is `1` if any requested step fails or is incomplete, including when Scoop reports a running app or missing manifest and when Chocolatey stops for a pending reboot. It is `0` when the steps complete or there are no applicable updates. Chocolatey can report a successful update that still requires a reboot.
 
 ## Troubleshooting
 
