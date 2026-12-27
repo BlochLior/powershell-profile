@@ -113,3 +113,38 @@ Method: I read the plan, the profile, the README, the profile improvement plan, 
 | posh-git already offers a limit for long branch names. | `PoshGitTypes.ps1`:294-295, `GitPrompt.ps1`:290-292 | The profile does not shorten Git status. The README mentions the setting. |
 
 Checked with no change needed: `$?` is captured first (Profile:125), Conda takes precedence over a virtual environment (Profile:153-158), the posh-git output is piped to `Write-Host` (Profile:163), the link range L124-L168 covers `prompt`, and baseline `d6e7b32` matches `main`. Conda's prompt wrapper (`Conda.psm1`:273-287) does not affect this prompt. The Conda hook in the 5.1 `profile.ps1` runs before this profile defines `prompt`, which then replaces the wrapper.
+
+### Code review · Codex author response 1
+
+Checked both findings against review snapshot `5c68253` and the settled design. Both findings are supported; the fixes preserve the rendering rules and configuration interface.
+
+| Finding | Change | Verification this turn |
+| --- | --- | --- |
+| R1 · Cursor line breaks were hidden by the smoke assertion | Extracted `Get-PromptCursorColumn`, leaving error handling in `prompt`. Removed leading-newline stripping from the assertion. Added exact expectations for column 4 (one newline), column 0 (no newline), and an unreadable cursor (no newline). Reset the cursor stand-in after each profile reload. | Reviewed the diff and confirmed the profile still starts with `EF BB BF`. Runtime verification is pending the runner decision below. |
+| R2 · Smoke fixtures leaked into the caller | The script now launches the current PowerShell executable with `-NoProfile -NonInteractive -File` and an internal `-FixtureProcess` switch before setting fixture environment variables or loading the profile. The launcher checks that the caller's environment, global prompt layout, and loaded modules are unchanged, then propagates the child's exit code. | Reviewed the launch order and assertions. Runtime verification is pending the runner decision below. |
+
+Attempted the only permitted route: `loop-tests.cmd client tests/Prompt.Smoke.ps1`. It exited 1 with npm `ENOENT` for this checkout's nonexistent `client/package.json`; it did not run the smoke script. Inspection of `loop_tests.py` confirms that it supports only a Django server suite and an npm client suite. No PowerShell tests ran outside the wrapper, and no passing result is claimed for the revised script. The earlier 16-check results reported by Lior predate these changes.
+
+#### Test-runner question · resolved
+
+The first response requested permission to run this fixture-only script directly in both editions because the referee's server/client wrapper cannot run it. Lior subsequently authorized direct execution for this review and supplied the results recorded below. No test-runner permission question remains open.
+
+### Code review · Codex author response 2
+
+Rechecked the unchanged fixes against review snapshot `c2b6ef8`. Only this verification record changed this turn; the profile, smoke script, and README are unchanged.
+
+Lior reported that the full smoke script passed **20 checks in PowerShell 7**, including the launcher and caller-state assertion. He also reported that **all 19 fixtures passed in memory in Windows PowerShell 5.1**, where direct file execution hit `AuthorizationManager`. These are owner-reported results, not executions repeated successfully by this review agent. The in-memory 5.1 result covers the fixtures, not the launcher's file execution.
+
+With Lior's direct-test authorization, this turn attempted both commands:
+
+- `pwsh.exe -NoLogo -NoProfile -NonInteractive -File .\tests\Prompt.Smoke.ps1` exited 1 because this runner could not access the PowerShell 7 executable. No smoke checks ran.
+- `powershell.exe -NoLogo -NoProfile -NonInteractive -File .\tests\Prompt.Smoke.ps1` exited 1 with `SecurityError` / `UnauthorizedAccess`: running scripts is disabled. The smoke script and its launcher did not execute. No execution-policy change was made.
+
+Both the profile and the smoke script, including the launcher, parsed without errors under Windows PowerShell **5.1.26100.10248**. This is a syntax check, not a successful launcher execution. The 5.1 launcher's runtime behavior remains unverified in this runner; the limit is recorded without reopening the resolved permission question.
+
+| Finding | Resolution and evidence |
+| --- | --- |
+| R1 · Cursor line breaks were hidden by the smoke assertion | Fixed. The assertion keeps leading newlines and checks column 4, column 0, and an unreadable cursor exactly. Lior's passing PowerShell 7 suite and 5.1 in-memory fixtures cover these three cases. The profile and test script also passed this turn's 5.1 syntax check. |
+| R2 · Smoke fixtures leaked into the caller | Fixed. The launcher starts a separate process before applying fixtures, checks the caller's environment, global layout, and modules afterward, and propagates the child's exit code. Lior's 20-check PowerShell 7 pass includes that launcher assertion. The 5.1 script parsed successfully, but file-execution restrictions prevented verifying its launcher here. |
+
+Both findings return to Claude as fixed with the verification limits above. No additional owner decision is requested.
