@@ -1,40 +1,75 @@
 # PowerShell Developer Profile
 
-A modular, highly customized PowerShell profile featuring a fast Git prompt, execution timers, modern file listing (`eza`), and quick-launch templates for full-stack projects.
+A Windows PowerShell profile with a two-line prompt, command timing, optional Git status, and developer shortcuts. It supports Windows PowerShell 5.1 and PowerShell 7 in the Windows console and Windows Terminal.
 
-## ⚠️ Prerequisites
+## Quick start
 
-To render the icons in the prompt and file lists correctly, you **must** use a [Nerd Font](https://www.nerdfonts.com/) in your terminal (e.g., *CaskaydiaCove Nerd Font* or *FiraCode Nerd Font*).
+### 1. Clone the repository and choose a shell
 
-### Required CLI Tools
-This profile relies on the following tools being installed on your system path. (The profile will still load gracefully if they are missing, but features will be disabled).
+Use Git to clone the repository.
 
-* [Scoop](https://scoop.sh/) - Used for package management and Java JDK switching.
-* [eza](https://github.com/eza-community/eza) - A modern, colorized replacement for `ls`.
-  * `scoop install eza`
-* [fnm](https://github.com/Schniz/fnm) - Fast Node Manager.
-  * `scoop install fnm`
-
-## 🚀 Installation
-
-1. Clone this repository.
-2. Open PowerShell and find your profile path by typing: `$PROFILE`
-3. If the file doesn't exist, create it: `New-Item -Type File -Force $PROFILE`
-4. Add the following line to your `$PROFILE` to dot-source the cloned repo (ensuring relative paths like `scripts/` resolve properly):
-   ```powershell
-   . "C:\path\to\powershell-profile\Microsoft.PowerShell_Profile.ps1"
-   ```
-5. Restart PowerShell. The script will automatically prompt you if you are missing necessary PowerShell modules.
-
-### PowerShell Modules Used
-The profile will attempt to load these automatically. If you don't have them, install them via the PowerShell Gallery:
 ```powershell
-Install-Module posh-git -Scope CurrentUser
-Install-Module Terminal-Icons -Scope CurrentUser
+git clone https://github.com/BlochLior/powershell-profile.git
 ```
-## 🛠️ Included Utilities
 
-- **`update-tools`**: Runs updates across all detected package managers on the machine (`Scoop`, `Winget`, `Chocolatey`).
-  - `update-tools` — Updates standard CLI tools and applications.
-  - `update-tools -IncludePSModules` — Also updates PowerShell Gallery modules (e.g., `posh-git`, `Terminal-Icons`).
-  - **Note for Conda/Miniconda users:** If Conda was installed via Winget, pin it (`winget pin add --id Anaconda.Miniconda3 -e`) so `winget upgrade --all` doesn't relocate your Conda directory and break your shell hook. Update Conda in-place with `conda update -n base conda` instead.
+Start a trial session with `powershell.exe -NoProfile` for Windows PowerShell 5.1 or `pwsh.exe -NoProfile` for PowerShell 7. Use the edition you want to configure. PowerShell 7 can be installed alongside 5.1. [Install PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/install-powershell-on-windows)
+
+Check the effective execution policy in that shell with `Get-ExecutionPolicy`. If a personal Windows machine reports `Restricted`, scripts and profiles cannot run. To allow local scripts and require a trusted signature on downloaded scripts by default, set the policy for your account and check it again. Follow your administrator's policy on managed machines.
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+Get-ExecutionPolicy
+```
+
+### 2. Try the profile
+
+In the trial session, replace the example with the checkout's full path. Point `$PROFILE` at a disposable path before loading the repo so the trial skips your personal `private.ps1`.
+
+```powershell
+$repoProfile = 'C:\path to\powershell-profile\Microsoft.PowerShell_Profile.ps1'
+$PROFILE = Join-Path ([System.IO.Path]::GetTempPath()) "powershell-profile-trial-$([guid]::NewGuid())\profile.ps1"
+. $repoProfile
+(Get-Command update-tools).Definition
+```
+
+The last command displays the path to `scripts\Update-Tools.ps1`. Close the trial session when you're done.
+
+### 3. Load it on startup
+
+Open a fresh shell in the edition and host you use regularly. `$PROFILE` is the current-user profile for that host. Use `$PROFILE.CurrentUserAllHosts` if you want all hosts in that edition to load the same line. Windows PowerShell 5.1 and PowerShell 7 use separate profile folders. [PowerShell profile paths](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_profiles)
+
+```powershell
+$profilePath = $PROFILE
+if (-not (Test-Path -LiteralPath $profilePath)) {
+    New-Item -ItemType File -Path $profilePath -Force | Out-Null
+}
+notepad $profilePath
+```
+
+Keep the existing contents and add this line once, using your checkout path.
+
+```powershell
+. 'C:\path to\powershell-profile\Microsoft.PowerShell_Profile.ps1'
+```
+
+Save the file and open a new shell. Check `(Get-Command update-tools).Definition` again. To remove the repo profile, delete just the line you added. If startup fails, open the same edition with `-NoProfile` and edit the profile from there.
+
+## Features and optional tools
+
+| Feature | What to install or configure |
+| --- | --- |
+| Git status in the prompt | Install Git. In the shell you use, run `Install-Module posh-git -Scope CurrentUser`. |
+| Icons in PowerShell file listings | Install `Terminal-Icons` with `Install-Module Terminal-Icons -Scope CurrentUser`. Select a [Nerd Font](https://www.nerdfonts.com/) in your terminal for file icons. The prompt also uses Unicode box characters and an arrow. |
+| eza listings | Install [eza](https://github.com/eza-community/eza) for `l`, `ll`, `la`, `lt`, and `llt`. These shortcuts use `--icons`, so select a [Nerd Font](https://www.nerdfonts.com/) in your terminal to render their icons. `ls` resolves to the usual `Get-ChildItem` alias in a standard Windows shell. |
+| Node version switching | Install [fnm](https://github.com/Schniz/fnm) and put it on `PATH`. The profile enables its automatic switching on `cd`. |
+| Completion and history predictions | With PSReadLine in an interactive console, `Tab` opens menu completion. History predictions require PSReadLine **2.1.0 or later** and a terminal with virtual terminal support. The `F2` toggle between inline and list views requires **2.2.0 or later**. Windows PowerShell 5.1 ships with PSReadLine 2.0.0; follow the [PSReadLine installation instructions](https://learn.microsoft.com/powershell/module/psreadline/about/about_psreadline#long-description) to update it, then open a new shell. |
+| Fuzzy selection and history | Install [fzf](https://github.com/junegunn/fzf) and [PSFzf](https://github.com/kelleyma49/PSFzf). The profile assigns `Ctrl+t` and `Ctrl+r` to PSFzf, replacing any earlier bindings on those chords. |
+| Navigation and profile editing | `cdw` and `cdu` use `~\dev\work` and `~\dev\university`. `psprofile` and `bashrc` open `$PROFILE` in Cursor. A `private.ps1` beside the host's `$PROFILE` can add personal commands. It loads before the repo definitions. |
+| Java switching | `setjdk 17` and `setjdk 21` expect both Temurin JDKs in their default Scoop paths. |
+| Project command template | `Manage-Project help` lists the example actions. Set the project root and adapt the commands before using them. The client examples require npm, and `runclient` also opens Chrome. |
+| Tool updates | `update-tools` runs updates through the available Scoop, WinGet, and Chocolatey commands. `update-tools -IncludePSModules` also updates PowerShell Gallery modules. |
+
+## Troubleshooting
+
+- If scripts are blocked, run `Get-ExecutionPolicy -List` to see which scope controls the effective policy. If `RemoteSigned` blocks a trusted script from a downloaded ZIP, review the file before using `Unblock-File -LiteralPath` on it. [Execution policies](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies)
+- If WinGet installed Miniconda, a WinGet upgrade can relocate the installation and break its shell hook. To exclude it from `winget upgrade --all`, use `winget pin add --id Anaconda.Miniconda3 --exact`. Update Conda in place with `conda update -n base conda`. [WinGet pins](https://learn.microsoft.com/windows/package-manager/winget/pinning)
