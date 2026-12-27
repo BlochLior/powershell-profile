@@ -37,6 +37,21 @@ function Invoke-Choco-Fixture {
     & $env:ComSpec /d /c exit $fixtureExitCodes['choco']
 }
 
+function Get-InstalledModule {
+    [CmdletBinding()]
+    param()
+
+    $calls.Add('Get-InstalledModule')
+    if ($moduleLookupFails) {
+        Write-Error 'Module inventory fixture failed.'
+        return
+    }
+    if (-not $noInstalledModules) {
+        [pscustomobject]@{ Name = 'first' }
+        [pscustomobject]@{ Name = 'second' }
+    }
+}
+
 function Update-Module {
     [CmdletBinding()]
     param()
@@ -62,6 +77,8 @@ function Test-UpdateResult {
         [int]$ScoopCleanupExitCode = 0,
         [switch]$ScoopWritesError,
         [switch]$ScoopCleanupThrows,
+        [switch]$NoInstalledModules,
+        [switch]$ModuleLookupFails,
         [switch]$ModuleFails,
         [switch]$ModuleThrows
     )
@@ -146,12 +163,24 @@ foreach ($case in $chocoCases) {
         -ExpectedExitCode $case.Exit -ExpectedCalls $chocoCall -ExpectedMessages $case.Message
 }
 
-Test-UpdateResult 'Opt-in module updates' -Options $modules -ExpectedCalls @('Update-Module first', 'Update-Module second') `
+Test-UpdateResult 'Empty module inventory skips updates' -Options $modules -NoInstalledModules `
+    -ExpectedCalls 'Get-InstalledModule' -ExpectedMessages 'PowerShell Modules: No PowerShellGet modules to update.'
+
+Test-UpdateResult 'An empty module inventory preserves an earlier failure' -Options $modules -NoInstalledModules `
+    -FixtureExitCodes @{ winget = 1 } -ExpectedExitCode 1 -ExpectedCalls @($wingetCall, 'Get-InstalledModule') `
+    -ExpectedMessages @('WinGet: Failed (exit code 1).', 'PowerShell Modules: No PowerShellGet modules to update.')
+
+Test-UpdateResult 'Module inventory failure skips updates and fails the run' -Options $modules -ModuleLookupFails `
+    -ExpectedExitCode 1 -ExpectedCalls 'Get-InstalledModule' -ExpectedMessages 'PowerShell Modules: Failed. Module inventory fixture failed.'
+
+$moduleCalls = @('Get-InstalledModule', 'Update-Module first', 'Update-Module second')
+Test-UpdateResult 'Opt-in module updates' -Options $modules -ExpectedCalls $moduleCalls `
     -ExpectedMessages 'PowerShell Modules: Completed.'
 
 Test-UpdateResult 'Recoverable module failure still attempts remaining modules' -Options $modules -ModuleFails -ExpectedExitCode 1 `
-    -ExpectedCalls @('Update-Module first', 'Update-Module second') `
+    -ExpectedCalls $moduleCalls `
     -ExpectedMessages 'PowerShell Modules: Failed. Module update fixture failed.'
 
 Test-UpdateResult 'Terminating module failure' -Options $modules -ModuleThrows -ExpectedExitCode 1 `
-    -ExpectedCalls 'Update-Module first' -ExpectedMessages 'PowerShell Modules: Failed. Module update fixture terminated.'
+    -ExpectedCalls @('Get-InstalledModule', 'Update-Module first') `
+    -ExpectedMessages 'PowerShell Modules: Failed. Module update fixture terminated.'
