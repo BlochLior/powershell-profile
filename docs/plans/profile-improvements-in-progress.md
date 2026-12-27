@@ -79,6 +79,10 @@ The updater alias resolved to its script from outside the repository. Preserve t
 | Project registry | Lets the Round 2 `Manage-Project.ps1` script find projects by name instead of `-ProjectRoot`. | Add only after multiple real projects need it. |
 | License, concise contribution notes, and CI status | Clarifies reuse terms and how to validate a change. | Ask the owner to choose a license if they intend to share the project. Add contributor notes when the checks are usable. |
 
+### Next planning candidate
+
+After the empty-module updater follow-up is pushed and merged, run a separate plan-loop for an optional single-line shell prompt alongside the current two-line format. Confirm the desired layout with Lior in that loop before implementing it.
+
 ## Review focus
 
 Recheck the findings against [the README](../../README.md), [the profile](../../Microsoft.PowerShell_Profile.ps1), and [the updater](../../scripts/Update-Tools.ps1). Challenge the proposed support scope, priorities, and sequencing. Use read-only checks or disposable shells with stubs where your review environment permits. Keep the audit's evidence labels and mark claims that still need verification. Review can change this plan only. Use the runner's review log for material findings and its owner questions section for decisions about support or scope.

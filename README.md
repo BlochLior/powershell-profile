@@ -72,7 +72,7 @@ Save the file and open a new shell. Check `(Get-Command update-tools).Definition
 ### Tool update options and results
 
 - `update-tools -CleanupScoop` removes old Scoop versions after Scoop completes its update without a detected failure or skip.
-- `update-tools -IncludePSModules` also updates PowerShell Gallery modules. Recoverable errors let later modules run and make the step fail.
+- `update-tools -IncludePSModules` also updates modules installed through PowerShellGet. An empty inventory reports that there is nothing to update. An inventory error fails the step, and recoverable update errors let later modules run while still reporting failure.
 
 The script reports the outcome of each step and continues to the remaining managers after a failure. `$LASTEXITCODE` is `1` if any requested step fails or is incomplete, including when Scoop reports a running app or missing manifest and when Chocolatey stops for a pending reboot. It is `0` when the steps complete or there are no applicable updates. Chocolatey can report a successful update that still requires a reboot.
 

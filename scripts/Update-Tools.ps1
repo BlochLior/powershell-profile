@@ -134,13 +134,19 @@ if ($chocolatey) {
 if ($IncludePSModules) {
     Write-Host "`n==> PowerShell Modules" -ForegroundColor Cyan
     try {
-        # Let Update-Module attempt the remaining modules while recording any errors.
-        $moduleErrors = @()
-        Update-Module -ErrorAction Continue -ErrorVariable moduleErrors
-        if ($moduleErrors.Count -gt 0) {
-            Write-UpdateResult 'PowerShell Modules' "Failed. $($moduleErrors -join ' ')" -Incomplete
+        # An explicit wildcard lookup can raise a no-match error for an empty inventory.
+        $installedModules = @(Get-InstalledModule -ErrorAction Stop)
+        if ($installedModules.Count -eq 0) {
+            Write-UpdateResult 'PowerShell Modules' 'No PowerShellGet modules to update.'
         } else {
-            Write-UpdateResult 'PowerShell Modules' 'Completed.'
+            # Let Update-Module attempt the remaining modules while recording any errors.
+            $moduleErrors = @()
+            Update-Module -ErrorAction Continue -ErrorVariable moduleErrors
+            if ($moduleErrors.Count -gt 0) {
+                Write-UpdateResult 'PowerShell Modules' "Failed. $($moduleErrors -join ' ')" -Incomplete
+            } else {
+                Write-UpdateResult 'PowerShell Modules' 'Completed.'
+            }
         }
     } catch {
         Write-UpdateResult 'PowerShell Modules' "Failed. $($_.Exception.Message)" -Incomplete
