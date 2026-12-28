@@ -66,7 +66,7 @@ Save the file and open a new shell. Check `(Get-Command update-tools).Definition
 | Fuzzy selection and history | Install [fzf](https://github.com/junegunn/fzf) and [PSFzf](https://github.com/kelleyma49/PSFzf). The profile assigns `Ctrl+t` and `Ctrl+r` to PSFzf, replacing any earlier bindings on those chords. |
 | Navigation and profile editing | `cdw` and `cdu` use `~\dev\work` and `~\dev\university`. `psprofile` and `bashrc` open `$PROFILE` in Cursor. A `private.ps1` beside the host's `$PROFILE` can add personal commands. It loads before the repo definitions. |
 | Java switching | `setjdk 17` and `setjdk 21` expect both Temurin JDKs in their default Scoop paths. |
-| Project command template | `Manage-Project help` lists the example actions. Set the project root and adapt the commands before using them. The client examples require npm, and `runclient` also opens Chrome. |
+| Project commands | Run the opt-in `scripts/Manage-Project.ps1` with npm and a project that has `client/package.json`. |
 | Tool updates | `update-tools` runs updates through the available Scoop, WinGet, and Chocolatey commands. |
 
 ### Prompt layout
@@ -80,6 +80,23 @@ $ProfilePromptLayout = 'OneLine'
 ```
 
 Remove the assignment or set it to `TwoLine` to restore the default on startup. The compact prompt shows an `HH:mm` clock, a one-character environment marker, a short path, Git status when available, and a green or red input arrow. Very long lines can wrap. With posh-git loaded, you can limit long branch names in either layout by setting `$GitPromptSettings.BranchNameLimit = 16` after the repo profile loads.
+
+### Project commands
+
+`Manage-Project` moved from the startup profile to `scripts/Manage-Project.ps1`. Run the script without arguments for help. Set `-ProjectRoot` to the directory containing `client`, and use `-OpenBrowser` with `runclient` to open `http://localhost:3000` in your default browser.
+
+```powershell
+& 'C:\path to\powershell-profile\scripts\Manage-Project.ps1' runclient -ProjectRoot 'C:\dev\my-project' -OpenBrowser
+& 'C:\path to\powershell-profile\scripts\Manage-Project.ps1' testclient -ProjectRoot 'C:\dev\my-project'
+```
+
+These actions run `npm start` and `npm test` from `client`. With fnm initialized, it selects Node using your fnm settings before npm runs. This can switch your session's active Node version. The script restores your working directory and the `BROWSER` and `CI` environment variables when it finishes. The server actions are templates for project-specific commands.
+
+To keep the `Manage-Project` command name, add an alias to your personal profile using your checkout path.
+
+```powershell
+Set-Alias -Name Manage-Project -Value 'C:\path to\powershell-profile\scripts\Manage-Project.ps1'
+```
 
 ### Tool update options and results
 
