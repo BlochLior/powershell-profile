@@ -83,6 +83,7 @@ Verify on the workflow PR that both editions run both suites and that a failing 
 | Package-manager selection and preview | Makes routine updates easier to inspect and safer to run. | Fold into the updater changes if the preview can describe each manager's behavior accurately. |
 | Named directory shortcuts and editor setting | Replaces hard-coded machine paths and the Cursor dependency with user settings. | Promote with the first settings file. Verify an unset path or unavailable editor gives an actionable message. |
 | Project registry | Lets the Round 2 `Manage-Project.ps1` script find projects by name instead of `-ProjectRoot`. | Add only after multiple real projects need it. |
+| Linux command compatibility | Bring commonly used Linux command-line workflows, such as finding files, searching text, and transforming output, into the Windows profile. | Run a dedicated plan-loop to prioritize commands and flags, compare PowerShell equivalents with optional native tools, and define pipeline, alias, and compatibility behavior for both PowerShell editions. Preserve the decision to keep the built-in `ls`. |
 | License, concise contribution notes, and CI status | Clarifies reuse terms and how to validate a change. | Ask the owner to choose a license if they intend to share the project. Add contributor notes when the checks are usable. |
 
 ### Next planning candidate

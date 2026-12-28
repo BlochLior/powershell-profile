@@ -36,3 +36,7 @@ jobs:
       - name: Test the updater
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: ${{ matrix.executable }} -NoLogo -NoProfile -NonInteractive -File .\tests\Update-Tools.Smoke.ps1
+
+      - name: Test the project commands
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: ${{ matrix.executable }} -NoLogo -NoProfile -NonInteractive -File .\tests\Manage-Project.Smoke.ps1
