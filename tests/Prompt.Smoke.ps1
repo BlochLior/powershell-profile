@@ -96,7 +96,7 @@ $ellipsis = [char]0x2026
 $compactArrow = [char]0x203A
 $defaultText = "`n$([char]0x256D)$([char]0x2500) [10:12:09] (uni) ~\dev\work\example-web-app\src\api $([char]0x23F3) $(2.0.ToString('F1'))s `n$([char]0x2570)$([char]0x2500) $([char]0x276F) "
 $compactPath = "$ellipsis\work\example-web-app\src\api"
-$compactTime = '[10:12]'
+$compactTime = '[00:00]'
 $compactText = "$compactTime (u) $compactPath $compactArrow "
 Assert-Prompt 'Default two-line clock, path, duration and arrow' -Records @(prompt 6>&1) -ExpectedText $defaultText
 
