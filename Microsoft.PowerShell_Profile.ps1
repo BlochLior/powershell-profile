@@ -4,13 +4,38 @@
 
 # --- Load Private/Work Functions (Not tracked in Git) ---
 $privateProfile = Join-Path -Path (Split-Path -Path $PROFILE) -ChildPath 'private.ps1'
-if (Test-Path $privateProfile) {
+if (Test-Path -LiteralPath $privateProfile -PathType Leaf) {
     . $privateProfile
 }
 
 # --- Environment Inits ---
-if (Get-Command fnm -ErrorAction Ignore) {
-    fnm env --use-on-cd | Out-String | Invoke-Expression
+$fnmCommand = Get-Command -Name fnm -ErrorAction Ignore
+if ($fnmCommand -is [System.Management.Automation.AliasInfo]) {
+    $fnmCommand = $fnmCommand.ResolvedCommand
+}
+
+if ($fnmCommand) {
+    try {
+        $fnmHook = & {
+            # Scope the preferences so native diagnostic output cannot abort capture in Windows PowerShell.
+            $ErrorActionPreference = 'Continue'
+            $PSNativeCommandUseErrorActionPreference = $false
+            $fnmOutput = & $fnmCommand env --use-on-cd --shell powershell 2>$null
+            $fnmSucceeded = $?
+
+            if ($fnmCommand.CommandType -eq 'Application') {
+                # Windows PowerShell can set $? to false for native stderr even when the command exits 0.
+                $fnmSucceeded = $LASTEXITCODE -eq 0
+            }
+            if ($fnmSucceeded) { $fnmOutput -join [Environment]::NewLine }
+        }
+
+        if (-not [string]::IsNullOrWhiteSpace($fnmHook)) {
+            . ([scriptblock]::Create($fnmHook))
+        }
+    } catch {
+        Write-Verbose "Unable to initialize fnm. $($_.Exception.Message)"
+    }
 }
 
 # --- Shell Autocomplete & Predictions ---
@@ -74,7 +99,30 @@ if ($configureReadLine -and (Get-Command fzf -ErrorAction Ignore) -and
 function cdw { Set-Location "~\dev\work" }
 function cdu { Set-Location "~\dev\university" }
 
-function bashrc { cursor $PROFILE }
+function bashrc {
+    param([switch]$Private)
+
+    $ErrorActionPreference = 'Stop'
+    $profilePath = [string]$PROFILE
+    if ($Private) {
+        $profilePath = Join-Path (Split-Path -Parent $profilePath) 'private.ps1'
+    } elseif (-not (Test-Path -LiteralPath $profilePath -PathType Leaf)) {
+        $allHosts = $PROFILE.PSObject.Properties['CurrentUserAllHosts']
+        if ($allHosts -and (Test-Path -LiteralPath $allHosts.Value -PathType Leaf)) {
+            $profilePath = $allHosts.Value
+        }
+    }
+
+    $editor = Get-Command -Name cursor, code, notepad.exe -ErrorAction Ignore | Select-Object -First 1
+    if (-not $editor) { throw 'Profile editing requires Cursor, VS Code, or Notepad on PATH.' }
+
+    if (-not (Test-Path -LiteralPath $profilePath -PathType Leaf)) {
+        [IO.Directory]::CreateDirectory((Split-Path -Parent $profilePath)) | Out-Null
+        # Preserve any content if another session creates the file first.
+        [IO.File]::Open($profilePath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::Write, [IO.FileShare]::ReadWrite).Dispose()
+    }
+    & $editor $profilePath
+}
 Set-Alias -Name psprofile -Value bashrc
 Set-Alias -Name update-tools -Value "$PSScriptRoot\scripts\Update-Tools.ps1"
 
