@@ -54,6 +54,12 @@ The updater alias resolved to its script from outside the repository. Preserve t
 
 **Acceptance.** A dependency-free profile starts without visible errors in a supported clean shell. Each reproduced P0 issue has a regression check or an explicit manual verification. Updating one manager reports the correct status and runs only the selected actions.
 
+### Pull request smoke checks
+
+After the one-line prompt merges, add GitHub Actions in a small Round 2 follow-up before starting Round 3. Run `tests/Prompt.Smoke.ps1` and `tests/Update-Tools.Smoke.ps1` on PRs targeting `main` on a GitHub-hosted Windows runner. Give Windows PowerShell 5.1 and PowerShell 7 separate jobs so each edition reports its own result. Use fresh `-NoProfile` processes and the existing fixtures. [GitHub Actions workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+
+Verify on the workflow PR that both editions run both suites and that a failing assertion yields a failed check. Keep interactive terminal rendering checks in the manual test plan.
+
 ## Round 3 · First-run experience and configuration
 
 - Start with one optional settings file and a checked-in example if the README trial shows that source edits are the main friction. Candidate settings are editor, directory shortcuts, JDK roots, prompt icons, and optional integrations. Prefer a data-only `.psd1` if simple values suffice. Keep existing local/private loading behavior until there is a documented migration.
