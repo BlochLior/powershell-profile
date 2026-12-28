@@ -40,3 +40,7 @@ jobs:
       - name: Test the project commands
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: ${{ matrix.executable }} -NoLogo -NoProfile -NonInteractive -File .\tests\Manage-Project.Smoke.ps1
+
+      - name: Test profile startup
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: ${{ matrix.executable }} -NoLogo -NoProfile -NonInteractive -File .\tests\Profile-Startup.Smoke.ps1

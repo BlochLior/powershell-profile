@@ -9,8 +9,33 @@ if (Test-Path $privateProfile) {
 }
 
 # --- Environment Inits ---
-if (Get-Command fnm -ErrorAction Ignore) {
-    fnm env --use-on-cd | Out-String | Invoke-Expression
+$fnmCommand = Get-Command -Name fnm -ErrorAction Ignore
+if ($fnmCommand -is [System.Management.Automation.AliasInfo]) {
+    $fnmCommand = $fnmCommand.ResolvedCommand
+}
+
+if ($fnmCommand) {
+    try {
+        $fnmHook = & {
+            # Scope the preferences so native diagnostic output cannot abort capture in Windows PowerShell.
+            $ErrorActionPreference = 'Continue'
+            $PSNativeCommandUseErrorActionPreference = $false
+            $fnmOutput = & $fnmCommand env --use-on-cd --shell powershell 2>$null
+            $fnmSucceeded = $?
+
+            if ($fnmCommand.CommandType -eq 'Application') {
+                # Windows PowerShell can set $? to false for native stderr even when the command exits 0.
+                $fnmSucceeded = $LASTEXITCODE -eq 0
+            }
+            if ($fnmSucceeded) { $fnmOutput -join [Environment]::NewLine }
+        }
+
+        if (-not [string]::IsNullOrWhiteSpace($fnmHook)) {
+            . ([scriptblock]::Create($fnmHook))
+        }
+    } catch {
+        Write-Verbose "Unable to initialize fnm. $($_.Exception.Message)"
+    }
 }
 
 # --- Shell Autocomplete & Predictions ---
