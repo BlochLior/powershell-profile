@@ -1,0 +1,38 @@
+name: PowerShell smoke tests
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Smoke tests (${{ matrix.edition }})
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - edition: Windows PowerShell 5.1
+            executable: powershell.exe
+          - edition: PowerShell 7
+            executable: pwsh.exe
+    defaults:
+      run:
+        shell: cmd
+
+    steps:
+      - name: Check out the pull request
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test the prompt
+        run: ${{ matrix.executable }} -NoLogo -NoProfile -NonInteractive -File .\tests\Prompt.Smoke.ps1
+
+      - name: Test the updater
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: ${{ matrix.executable }} -NoLogo -NoProfile -NonInteractive -File .\tests\Update-Tools.Smoke.ps1
