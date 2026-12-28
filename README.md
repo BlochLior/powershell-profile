@@ -71,7 +71,7 @@ Save the file and open a new shell. Check `(Get-Command update-tools).Definition
 
 ### Profile editing and private settings
 
-`private.ps1` lives in the same directory as `$PROFILE` for the shell you are using. The repo loads it before reading prompt settings. PowerShell 7 and Windows PowerShell 5.1 have separate files. This command prints the path for the current shell.
+`private.ps1` lives in the same directory as `$PROFILE` for the shell you are using. The repo loads it before reading prompt settings and defining its own commands. It can add personal commands and set variables such as `$ProfilePromptLayout`. The repo replaces private commands with the same names as its own, including `cdw`, `cdu`, `bashrc`, `psprofile`, `setjdk`, and `prompt`. PowerShell 7 and Windows PowerShell 5.1 have separate files. This command prints the path for the current shell.
 
 ```powershell
 Join-Path (Split-Path -Parent $PROFILE) 'private.ps1'

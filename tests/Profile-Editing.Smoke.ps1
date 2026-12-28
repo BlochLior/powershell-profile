@@ -59,6 +59,26 @@ try {
     Remove-Item -LiteralPath Function:\code
     $PROFILE = Join-Path $fixture.FullName 'new host\Microsoft.PowerShell_profile.ps1'
     Assert-ProfileEditor 'Profile editing creates a missing host file and falls back to Notepad' -Result @(psprofile) -Editor notepad -Path $PROFILE
+
+    Remove-Item -LiteralPath Function:\notepad.exe
+    $missingDirectory = Join-Path $fixture.FullName 'no editor'
+    $PROFILE = Join-Path $missingDirectory 'Microsoft.PowerShell_profile.ps1'
+    foreach ($private in @($false, $true)) {
+        $target = if ($private) { Join-Path $missingDirectory 'private.ps1' } else { [string]$PROFILE }
+        $editorError = $null
+        try {
+            bashrc -Private:$private
+        } catch {
+            $editorError = $_
+        }
+        if (-not $editorError -or $editorError.Exception.Message -cne 'Profile editing requires Cursor, VS Code, or Notepad on PATH.') {
+            throw "Expected the missing-editor error for '$target', got '$editorError'."
+        }
+        if ((Test-Path -LiteralPath $target) -or (Test-Path -LiteralPath $missingDirectory)) {
+            throw "Profile editing created a file or folder without an editor for '$target'."
+        }
+        Write-Output "PASS Missing editor reports an error without creating '$target' or its folder"
+    }
 } finally {
     if ($fixture.Parent.FullName -eq $tempRoot -and $fixture.Name -eq $fixtureName) {
         Remove-Item -LiteralPath $fixture.FullName -Recurse -Force
