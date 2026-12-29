@@ -137,30 +137,31 @@ function setjdk {
     $jdk17 = "$HOME\scoop\apps\temurin17-jdk\current"
     $jdk21 = "$HOME\scoop\apps\temurin21-jdk\current"
 
-    if (!(Test-Path $jdk17) -or !(Test-Path $jdk21)) {
-        Write-Warning "JDK paths not found. Please update the scoop paths in the setjdk function."
+    $jdkHome = if ($Version -eq '17') { $jdk17 } else { $jdk21 }
+    $jdkBin = "$jdkHome\bin"
+    if (-not (Test-Path -LiteralPath $jdkBin -PathType Container)) {
+        Write-Warning "Java $Version was not found at '$jdkBin'. Install that Temurin JDK with Scoop or update its path in setjdk."
         return
     }
 
-    if ($Version -eq "17") {
-        $env:JAVA_HOME = $jdk17
-        Write-Host "`n ☕ Switched to Java 17`n" -ForegroundColor Cyan
-    } else {
-        $env:JAVA_HOME = $jdk21
-        Write-Host "`n ☕ Switched to Java 21`n" -ForegroundColor Green
-    }
+    $managedBins = "$jdk17\bin", "$jdk21\bin"
+    $pathEntries = @(
+        if ($env:PATH) {
+            $env:PATH -split ';' | Where-Object {
+                $_.Replace('/', '\').TrimEnd('\') -notin $managedBins
+            }
+        }
+    )
+    $env:JAVA_HOME = $jdkHome
+    $env:PATH = (@($jdkBin) + $pathEntries) -join ';'
 
-    $cleanPath = ($env:PATH -split ';' | Where-Object { 
-        $_ -ne "$jdk17\bin" -and $_ -ne "$jdk21\bin" 
-    }) -join ';'
-    
-    $env:PATH = "$env:JAVA_HOME\bin;$cleanPath"
+    $color = if ($Version -eq '17') { 'Cyan' } else { 'Green' }
+    Write-Host "`n ☕ Switched to Java $Version`n" -ForegroundColor $color
     java -version
 }
 
 # --- Eza Enhancements ---
 if (Get-Command eza -ErrorAction Ignore) {
-    function ls { eza --icons --group-directories-first $args }
     function ll { eza -l --no-permissions --icons --header --git --group-directories-first $args }
     function la { eza -la --no-permissions --icons --header --git --group-directories-first $args }
     function lt { eza --tree --level=2 --icons --group-directories-first $args }
