@@ -115,6 +115,70 @@ Set-Alias -Name Manage-Project -Value 'C:\path to\powershell-profile\scripts\Man
 
 The script reports the outcome of each step and continues to the remaining managers after a failure. `$LASTEXITCODE` is `1` if any requested step fails or is incomplete, including when Scoop reports a running app or missing manifest and when Chocolatey stops for a pending reboot. It is `0` when the steps complete or there are no applicable updates. Chocolatey can report a successful update that still requires a reboot.
 
+## Linux CLI quick reference
+
+Run the examples from the repository root. The built-in and ripgrep recipes were checked in Windows PowerShell 5.1 and PowerShell 7.7.0. For exact versions and optional-tool coverage, see the [P0 verification status](docs/plans/linux-cli-in-progress.md#p0-verification-status).
+
+The built-in `ls`, `cat`, `sort`, and `tee` aliases take PowerShell parameters, so GNU flags such as `ls -la` and `sort -n` fail. `sort -u` runs but removes duplicates without regard to case. For example, use `Get-ChildItem -Force` for an all-files listing. The optional executables below use their own flags.
+
+### List and find files
+
+```powershell
+Get-ChildItem -LiteralPath .
+Get-ChildItem -LiteralPath . -Force
+Get-ChildItem -LiteralPath . | Select-Object Name, Length, LastWriteTime
+
+$scripts = Get-ChildItem -LiteralPath . -Recurse -File -Filter '*.ps1' |
+    Where-Object { $_.Extension -eq '.ps1' }
+$scripts
+```
+
+`ls` returns the same file and directory objects as `Get-ChildItem`. Dot-prefixed names and entries with only the Windows System attribute are visible by default. `-Force` also includes items with the Hidden attribute. Add it to the recursive command when hidden subtrees such as `.git` are in scope. Use `-Directory` in place of `-File` and omit the extension filters to find directories.
+
+The exact extension check excludes names such as `.ps1xml` that the Windows PowerShell 5.1 provider filter can admit. `-eq` keeps `.PS1` files. Use `-ceq` to match the case-sensitive behavior of GNU `find -name '*.ps1'`.
+
+- For a long listing with hidden entries, use `eza.exe -la` or `la` with the profile loaded. eza listings are terminal text. Use `Get-ChildItem` when the next step needs file properties.
+- To find script paths with [fd](https://github.com/sharkdp/fd#readme), use `fd.exe -t f -e ps1 . .`. Its extension filter is case-insensitive. For a case-sensitive filename pattern, use `fd.exe -t f -s '\.ps1$' .`. By default, fd skips dot-prefixed and Windows-hidden entries and respects `.gitignore` in a Git checkout. Add `-H` to include hidden paths or `-I` to bypass ignore rules.
+
+### Search text
+
+```powershell
+$file = '.\README.md'
+Select-String -LiteralPath $file -Pattern 'PowerShell' -SimpleMatch -CaseSensitive -Encoding UTF8 |
+    Select-Object Path, LineNumber, Line
+
+$scripts | Select-String -Pattern 'function' -SimpleMatch -List -Encoding UTF8 |
+    Select-Object -ExpandProperty Path
+```
+
+`Select-String` returns `MatchInfo` objects, including line numbers (`grep -n`). Matching is case-insensitive by default (`grep -i`). `-SimpleMatch` treats the pattern literally (`grep -F`), `-NotMatch` selects nonmatching lines (`grep -v`), and `-List` yields the first match in each file. The second example projects its path for a `grep -l`-style list. Use `-ErrorAction Stop` in a script that needs to distinguish a failed search from an empty result. [Select-String reference](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/select-string?view=powershell-5.1)
+
+With [ripgrep](https://github.com/BurntSushi/ripgrep) installed, `rg.exe` offers `-n`, `-i`, `-F`, `-v`, and `-l` directly. `--` ends its options, which lets you pass patterns that begin with `-`.
+
+```powershell
+rg.exe -n -i -F -- 'PowerShell' $file
+rg.exe -n -F -g '*.ps1' -- 'function' .
+'needle', 'other' | rg.exe -F -- 'needle' -
+```
+
+The last `-` reads the ASCII example from stdin. Pass a filename directly for UTF-8 file searches. PowerShell's `$OutputEncoding` controls text sent to native stdin, and the Windows PowerShell 5.1 default can lose non-ASCII characters.
+
+Recursive `rg` scans respect `.gitignore` in a Git checkout, skip hidden paths, and check for binary data. Use `--hidden` to include hidden paths and `--no-ignore` to bypass ignore rules. The `-g` glob is case-sensitive even with `-i`, and an inclusion glob can override hidden and ignore filters. An explicit filename bypasses those path filters. A binary diagnostic can follow matches already written to stdout. Read `$LASTEXITCODE` immediately after a search when scripting. These searches return `0` for a match, `1` for no match, or `2` for an error. [ripgrep guide](https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md) · [Exit status](https://manpages.debian.org/unstable/ripgrep/rg.1.en.html#EXIT_STATUS)
+
+Keep file and match objects in PowerShell pipelines until you need text. Expand `FullName` for paths or `Line` for match text. Reserve `Format-*` for the final display stage. Use `-LiteralPath` for exact filenames, including names that contain brackets.
+
+### Read or follow a text file
+
+```powershell
+Get-Content -LiteralPath $file -Encoding UTF8
+Get-Content -LiteralPath $file -Encoding UTF8 -TotalCount 10
+Get-Content -LiteralPath $file -Encoding UTF8 -Tail 10
+```
+
+These are the equivalents of `cat`, `head -n 10`, and `tail -n 10` for UTF-8 text. For LF or CRLF files, the commands emit one string per line without the line ending, including blank lines and a final line without a newline. `-Encoding UTF8` makes decoding explicit in both editions. Use `Select-Object -First 10` or `-Last 10` when the input is already in a pipeline. To follow an existing UTF-8 log, run `Get-Content -LiteralPath '.\app.log' -Encoding UTF8 -Tail 10 -Wait` with your log path. Press Ctrl+C to stop. [Get-Content reference](https://learn.microsoft.com/powershell/module/microsoft.powershell.management/get-content?view=powershell-5.1)
+
+For exact GNU flag, byte-stream, or log rotation behavior, run the whole pipeline inside an installed WSL distribution using Linux paths. `find.exe`, `sort.exe`, and `where.exe` on Windows have their own syntax. [WSL interoperability](https://learn.microsoft.com/windows/wsl/filesystems#run-linux-tools-from-a-windows-command-line)
+
 ## Troubleshooting
 
 - If scripts are blocked, run `Get-ExecutionPolicy -List` to see which scope controls the effective policy. If `RemoteSigned` blocks a trusted script from a downloaded ZIP, review the file before using `Unblock-File -LiteralPath` on it. [Execution policies](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies)
